@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bilingual English &amp; Amharic Calendar</title>
+<style>
+
+/* ==========================================================
+   THEME TOKENS – change colours and fonts here
+   ========================================================== */
+:root{
+  color-scheme:dark;
+  --bg:#0f1226; --surface:#171b38; --surface2:#1f2447;
+  --line:rgba(255,255,255,.11); --text:#e9ebfa; --muted:#a8aecf;
+  --accent:#9195ff; --on-accent:#0f1226; --glow:rgba(145,149,255,.32);
+  --glass:rgba(15,18,38,.74); --r:18px;
+  --serif:"Iowan Old Style","Palatino Linotype",Georgia,"Noto Serif Ethiopic","Abyssinica SIL",Nyala,serif;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Ethiopic","Abyssinica SIL",Nyala,sans-serif;
+}
+[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f4f5fb; --surface:#ffffff; --surface2:#eceefa;
+  --line:rgba(24,27,52,.13); --text:#181b34; --muted:#53597a;
+  --accent:#4f46e5; --on-accent:#ffffff; --glow:rgba(79,70,229,.22);
+  --glass:rgba(244,245,251,.8);
+}
+
+/* ---------- Base ---------- */
+*{box-sizing:border-box;margin:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{background:var(--bg);color:var(--text);font:1rem/1.65 var(--sans);-webkit-text-size-adjust:100%}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{width:min(1080px,100% - 2.5rem);margin-inline:auto}
+section{padding:4.5rem 0}
+h1,h2,h3{font-family:var(--serif);line-height:1.15}
+h2{font-size:clamp(1.7rem,4vw,2.3rem);margin-bottom:1.5rem}
+h3{font-size:1.25rem;margin-bottom:.6rem}
+p{color:var(--muted)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:1.5rem}
+
+/* ---------- Buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;padding:.8rem 1.4rem;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font:600 1rem var(--sans);text-decoration:none;cursor:pointer;transition:transform .15s}
+.btn:hover{transform:translateY(-1px)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:transparent}
+.btns{display:flex;flex-wrap:wrap;gap:.75rem}
+
+/* ---------- Calendar demo ---------- */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{padding:.5rem 1rem;border:0;background:none;color:var(--text);font:600 .95rem var(--sans);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin:1rem 0 .6rem}
+.cal-nav strong{font:700 1.15rem var(--serif)}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.dow{font-size:.78rem;color:var(--muted);padding:.3rem 0}
+.day{aspect-ratio:1;border:1px solid transparent;border-radius:10px;background:none;color:var(--text);font:inherit;cursor:pointer}
+.day:hover{background:var(--surface2)}
+.day.today{background:var(--accent);color:var(--on-accent);font-weight:700}
+.day.sel{border-color:var(--accent)}
+#calInfo{margin:.9rem 0;min-height:1.6em}
+
+/* ---------- Clock & holidays ---------- */
+.clock{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;margin:1rem 0 0;padding:.8rem 1rem;border-radius:12px;background:var(--surface2)}
+.clock b{display:block;font:700 1.6rem var(--serif);font-variant-numeric:tabular-nums}
+.clock small{color:var(--muted)}
+#clkDate{white-space:pre-line;text-align:right}
+.day.hol::after{content:"";display:block;width:5px;height:5px;margin:1px auto 0;border-radius:50%;background:var(--accent)}
+.day.today.hol::after{background:var(--on-accent)}
+#hol{list-style:none;padding:0;margin:0 0 1rem;font-size:.92rem;color:var(--muted)}
+#hol li{padding:.15rem 0}
+
+/* ---------- Schedule, week and day views ---------- */
+[hidden]{display:none!important}
+.seg{margin:0 .4rem .4rem 0}
+.day.ev{box-shadow:inset 0 -3px 0 var(--accent)}
+.ag-day{padding:.6rem 0;border-top:1px solid var(--line)}
+.ag-h{background:none;border:0;padding:0;color:var(--text);font:700 1rem var(--serif);cursor:pointer}
+.ag-hol{color:var(--accent);font-size:.9rem}
+.ag-ev{display:block;width:100%;text-align:left;margin:.3rem 0;padding:.5rem .7rem;border-radius:10px;border:1px solid var(--line);background:var(--surface2);color:var(--text);font:inherit;cursor:pointer}
+.ag-ev small{display:block;color:var(--muted)}
+#evForm{margin-top:1rem;padding:1rem;border:1px solid var(--line);border-radius:12px}
+.chk{display:flex;align-items:center;gap:.5rem}
+.chk input{width:auto}
+select{width:100%;padding:.75rem .9rem;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:1rem var(--sans)}
+#demo .btns{margin-top:.8rem}
+
+
+/* ---------- Form fields, theme button, toast ---------- */
+.icon-btn{width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);font-size:1.1rem;cursor:pointer}
+form{display:grid;gap:.9rem}
+label{display:grid;gap:.3rem;font-weight:600;font-size:.95rem}
+input,textarea{width:100%;padding:.75rem .9rem;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:1rem var(--sans)}
+textarea{min-height:120px;resize:vertical}
+#toast{position:fixed;left:50%;bottom:1.5rem;transform:translate(-50%,20px);background:var(--text);color:var(--bg);padding:.7rem 1.1rem;border-radius:12px;opacity:0;pointer-events:none;transition:.25s;z-index:30}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+main{max-width:560px;padding:1.5rem 0 3rem}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <div class="top"><h1 style="font-size:1.4rem">Bilingual Calendar</h1><button class="icon-btn" id="themeBtn" aria-label="Switch to light mode">☀</button></div>
+  <div class="card" id="demo" aria-label="Interactive bilingual mini calendar">
+        <div class="seg" role="group" aria-label="Language">
+          <button type="button" data-l="en" aria-pressed="true">English</button>
+          <button type="button" data-l="am" aria-pressed="false" lang="am">አማርኛ</button>
+        </div>
+        <div class="seg" role="group" aria-label="View">
+          <button type="button" data-v="month" data-k="month" aria-pressed="true"></button>
+          <button type="button" data-v="week" data-k="week" aria-pressed="false"></button>
+          <button type="button" data-v="day" data-k="day" aria-pressed="false"></button>
+        </div>
+        <div class="clock" aria-label="Clock"><div><b id="clk">--:--:--</b><small id="clkEt"></small></div><small id="clkDate"></small></div>
+        <div class="cal-nav">
+          <button type="button" class="icon-btn" id="prev" aria-label="Previous month">‹</button>
+          <strong id="calTitle" aria-live="polite"></strong>
+          <button type="button" class="icon-btn" id="next" aria-label="Next month">›</button>
+        </div>
+        <div class="cal-grid" id="calGrid"></div>
+        <div id="agenda" hidden></div>
+        <p id="calInfo" aria-live="polite"></p>
+        <ul id="hol" aria-label="Holidays this month"></ul>
+        <div class="btns">
+          <button type="button" class="btn" id="todayBtn">Today</button>
+          <button type="button" class="btn primary" id="addBtn" data-k="add"></button>
+          <button type="button" class="btn" id="expBtn" data-k="exp"></button>
+          <button type="button" class="btn" id="impBtn" data-k="imp"></button>
+          <input type="file" id="impFile" accept=".json,application/json" hidden>
+        </div>
+        <div id="expBox" style="margin-top:.8rem" hidden>
+          <textarea id="expTxt" rows="5"></textarea>
+          <button type="button" class="btn" id="expCopy" data-k="copy" style="margin-top:.6rem"></button>
+          <button type="button" class="btn" id="expLoad" data-k="load" style="margin-top:.6rem"></button>
+        </div>
+        <form id="evForm" hidden>
+          <label><span data-k="title"></span><input id="evTitle" required maxlength="80"></label>
+          <label><span data-k="date"></span><input id="evDate" type="date" required></label>
+          <label><span data-k="time"></span><input id="evTime" type="time"></label>
+          <label><span data-k="cat"></span><select id="evCat"></select></label>
+          <label><span data-k="loc"></span><input id="evLoc" maxlength="80"></label>
+          <label><span data-k="desc"></span><textarea id="evDesc" maxlength="300"></textarea></label>
+          <label class="chk"><input id="evRem" type="checkbox"><span data-k="remind"></span></label>
+          <div class="btns">
+            <button class="btn primary" type="submit" data-k="save"></button>
+            <button type="button" class="btn" id="evCancel" data-k="cancel"></button>
+            <button type="button" class="btn" id="evDel" data-k="del" hidden></button>
+          </div>
+        </form>
+        <h3 data-k="up" style="margin-top:1.2rem"></h3>
+        <div id="upc"></div>
+      </div>
+</main>
+<div id="toast" role="status"></div>
+<script>
+/* ===== Helpers ===== */
+const $ = s => document.querySelector(s);
+function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toast.id);toast.id=setTimeout(()=>t.classList.remove('show'),2400)}
+
+/* ===== Theme toggle (dark by default, remembered between visits) ===== */
+const root = document.documentElement, themeBtn = $('#themeBtn');
+function setTheme(t){
+  root.dataset.theme = t;
+  themeBtn.textContent = t==='dark' ? '☀' : '☾';
+  themeBtn.setAttribute('aria-label', t==='dark' ? 'Switch to light mode' : 'Switch to dark mode');
+  try{localStorage.setItem('theme',t)}catch(e){}
+}
+let saved=null; try{saved=localStorage.getItem('theme')}catch(e){}
+setTheme(saved||'dark');
+themeBtn.onclick = () => setTheme(root.dataset.theme==='dark' ? 'light' : 'dark');
+
+/* ===== Bilingual mini calendar =====
+   Add or edit labels here. Dates use the Gregorian calendar. */
+const T = {
+  en:{
+    m:['January','February','March','April','May','June','July','August','September','October','November','December'],
+    d:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],
+    full:['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'],
+    pick:'Tap a date to select it.'
+  },
+  am:{
+    m:['ጃንዋሪ','ፌብሩዋሪ','ማርች','ኤፕሪል','ሜይ','ጁን','ጁላይ','ኦገስት','ሴፕቴምበር','ኦክቶበር','ኖቬምበር','ዲሴምበር'],
+    d:['እሑ','ሰኞ','ማክ','ረቡ','ሐሙ','ዓር','ቅዳ'],
+    full:['እሑድ','ሰኞ','ማክሰኞ','ረቡዕ','ሐሙስ','ዓርብ','ቅዳሜ'],
+    pick:'ቀን ለመምረጥ ይንኩ።'
+  }
+};
+const L = {en:'Today', am:'ዛሬ'};
+const S = {
+  en:{note:'Islamic holiday dates can differ by one day.',none:'No public holidays this month.',et:'Ethiopian time',next:'Next holiday'},
+  am:{note:'የእስልምና በዓላት ቀን በአንድ ቀን ሊለያይ ይችላል።',none:'በዚህ ወር ሕዝባዊ በዓል የለም።',et:'የኢትዮጵያ ሰዓት',next:'የሚቀጥለው በዓል'}
+};
+/* Ethiopian month names and day periods */
+const ET = {
+  en:['Meskerem','Tikimt','Hidar','Tahsas','Tir','Yekatit','Megabit','Miyazya','Ginbot','Sene','Hamle','Nehase','Pagume'],
+  am:['መስከረም','ጥቅምት','ኅዳር','ታኅሣሥ','ጥር','የካቲት','መጋቢት','ሚያዝያ','ግንቦት','ሰኔ','ሐምሌ','ነሐሴ','ጳጉሜን'],
+  per:['ሌሊት','ጠዋት','ከሰዓት','ምሽት']
+};
+/* Holiday names: [English, Amharic]. Add your own here. */
+const HN = {
+  ny:['Ethiopian New Year','እንቁጣጣሽ'], meskel:['Meskel','መስቀል'], genna:['Christmas (Genna)','ገና'],
+  timket:['Epiphany (Timket)','ጥምቀት'], adwa:['Adwa Victory Day','የአድዋ ድል በዓል'], gf:['Good Friday','ስቅለት'],
+  easter:['Easter (Fasika)','ፋሲካ'], labour:['Labour Day','የሠራተኞች ቀን'], patriots:['Patriots’ Victory Day','የአርበኞች ቀን'],
+  derg:['Downfall of the Derg','ደርግ የወደቀበት ቀን'], fitr:['Eid al-Fitr','ኢድ አል ፊጥር'],
+  adha:['Eid al-Adha (Arefa)','ኢድ አል አድሃ (አረፋ)'], mawlid:['Mawlid','መውሊድ']
+};
+let lang='en', mode='month', cur=new Date(), nextTxt='', evs=[];
+const same=(a,b)=>a.toDateString()===b.toDateString();
+
+/* Gregorian date -> Ethiopian [year, month, day] */
+function toEth(d){
+  const j=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)+2440588-1723856;
+  const r=j%1461, n=r%365+365*Math.floor(r/1460);
+  return [4*Math.floor(j/1461)+Math.floor(r/365)-Math.floor(r/1460), Math.floor(n/30)+1, n%30+1];
+}
+/* Orthodox Easter (Julian rules, shifted to the Gregorian calendar) */
+function easter(y){
+  const a=y%4,b=y%7,c=y%19,d=(19*c+15)%30,e=(2*a+4*b-d+34)%7,s=d+e+114;
+  return new Date(y,Math.floor(s/31)-1,s%31+1+13);
+}
+/* Islamic [month, day] from the browser; [0,0] if unsupported */
+let hf; try{hf=new Intl.DateTimeFormat('en-u-ca-islamic-umalqura',{day:'numeric',month:'numeric'})}catch(e){}
+function hijri(d){
+  if(!hf) return [0,0];
+  const p=hf.formatToParts(d), g=t=>+p.find(x=>x.type===t).value;
+  return [g('month')||0, g('day')||0];
+}
+/* Returns a key of HN if this date is a holiday, otherwise null */
+function holiday(d){
+  const [,em,ed]=toEth(d), m=d.getMonth()+1, day=d.getDate();
+  const f={101:'ny',117:'meskel',623:'adwa',827:'patriots',920:'derg'}[em*100+ed];
+  if(f) return f;
+  if(m===1&&day===7) return 'genna';
+  if(m===1&&day===19) return 'timket';
+  if(m===5&&day===1) return 'labour';
+  const e=easter(d.getFullYear());
+  if(same(d,e)) return 'easter';
+  if(same(d,new Date(e.getFullYear(),e.getMonth(),e.getDate()-2))) return 'gf';
+  const [hm,hd]=hijri(d);
+  if(hm===10&&hd===1) return 'fitr';
+  if(hm===12&&hd===10) return 'adha';
+  if(hm===3&&hd===12) return 'mawlid';
+  return null;
+}
+const hname=k=>HN[k][lang==='am'?1:0];
+function dateText(d){
+  const t=T[lang], [ey,em,ed]=toEth(d);
+  return `${t.full[d.getDay()]}, ${t.m[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()} (${ET[lang][em-1]} ${ed}, ${ey}${lang==='am'?' ዓ.ም.':' EC'})`;
+}
+/* Live clock: local time + Ethiopian time (Ethiopian day starts at 6:00 local) */
+function tick(){
+  const n=new Date(), p=x=>String(x).padStart(2,'0'), h=n.getHours(), [ey,em,ed]=toEth(n);
+  $('#clk').textContent=`${p(h)}:${p(n.getMinutes())}:${p(n.getSeconds())}`;
+  $('#clkEt').textContent=`${S[lang].et}: ${lang==='am'?ET.per[Math.floor(h/6)]+' ':''}${(h+6)%12||12}:${p(n.getMinutes())}`;
+  $('#clkDate').textContent=`${ET[lang][em-1]} ${ed}, ${ey}\n${nextTxt}`;
+}
+/* ----- Schedule: labels, storage and helpers ----- */
+const W = {
+  en:{month:'Month',week:'Week',day:'Day',add:'Add event',title:'Title',date:'Date',time:'Time',cat:'Category',loc:'Location',desc:'Description',remind:'Remind me',save:'Save',cancel:'Cancel',del:'Delete',noev:'No events.',up:'Upcoming',exp:'Export',copy:'Copy',copied:'Copied',load:'Import pasted data',imp:'Import',done:'Imported',bad:'Invalid file',reminder:'Reminder',cats:['Personal','Study','Work','Other']},
+  am:{month:'ወር',week:'ሳምንት',day:'ቀን',add:'ዝግጅት ጨምር',title:'ርዕስ',date:'ቀን',time:'ሰዓት',cat:'ምድብ',loc:'ቦታ',desc:'መግለጫ',remind:'አስታውሰኝ',save:'አስቀምጥ',cancel:'ሰርዝ',del:'አጥፋ',noev:'ምንም ዝግጅት የለም።',up:'የሚመጡ',exp:'አውርድ',copy:'ቅዳ',copied:'ተቀድቷል',load:'የተለጠፈውን አስገባ',imp:'አስገባ',done:'ገብቷል',bad:'ልክ ያልሆነ ፋይል',reminder:'አስታዋሽ',cats:['የግል','ትምህርት','ሥራ','ሌላ']}
+};
+const pad=x=>String(x).padStart(2,'0'), ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+try{evs=JSON.parse(localStorage.getItem('calEvents'))||[]}catch(e){evs=[]}
+const save=()=>{try{localStorage.setItem('calEvents',JSON.stringify(evs))}catch(e){}};
+const eventsOn=d=>evs.filter(e=>e.date===ymd(d)).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+const evBtn=(e,showDate)=>`<button type="button" class="ag-ev" data-id="${esc(e.id)}"><b>${e.time?e.time+' ':''}${esc(e.title)}</b><small>${showDate?e.date+' ':''}${W[lang].cats[e.cat]}${e.loc?' – '+esc(e.loc):''}${e.remind?' 🔔':''}</small></button>`;
+function applyLang(){
+  document.querySelectorAll('[data-k]').forEach(el=>el.textContent=W[lang][el.dataset.k]);
+  const v=$('#evCat').value||0;
+  $('#evCat').innerHTML=W[lang].cats.map((c,i)=>`<option value="${i}">${c}</option>`).join('');
+  $('#evCat').value=v;
+}
+
+function renderCal(){
+  const t=T[lang], w=W[lang], y=cur.getFullYear(), m=cur.getMonth(), now=new Date();
+  document.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===mode));
+  document.querySelectorAll('[data-l]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===lang));
+  $('#calGrid').hidden=$('#hol').hidden=mode!=='month';
+  $('#agenda').hidden=mode==='month';
+  const ws=new Date(y,m,cur.getDate()-cur.getDay()), we=new Date(ws.getFullYear(),ws.getMonth(),ws.getDate()+6);
+  $('#calTitle').textContent = mode==='month' ? `${t.m[m]} ${y}`
+    : mode==='week' ? `${t.m[ws.getMonth()]} ${ws.getDate()} – ${t.m[we.getMonth()]} ${we.getDate()}, ${we.getFullYear()}`
+    : `${t.m[m]} ${cur.getDate()}, ${y}`;
+  if(mode==='month'){
+    const first=new Date(y,m,1).getDay(), days=new Date(y,m+1,0).getDate();
+    let h=t.d.map(d=>`<span class="dow">${d}</span>`).join('')+'<span></span>'.repeat(first), list='';
+    for(let d=1; d<=days; d++){
+      const dt=new Date(y,m,d), k=holiday(dt), c=['day'], today=same(dt,now);
+      if(today)c.push('today'); if(same(dt,cur))c.push('sel'); if(k)c.push('hol'); if(eventsOn(dt).length)c.push('ev');
+      if(k) list+=`<li>${t.m[m]} ${d}: ${hname(k)}${/fitr|adha|mawlid/.test(k)?' *':''}</li>`;
+      h+=`<button type="button" class="${c.join(' ')}" data-d="${d}"${today?' aria-current="date"':''}${k?` title="${hname(k)}"`:''}>${d}</button>`;
+    }
+    $('#calGrid').innerHTML=h;
+    $('#hol').innerHTML=list?list+(list.includes('*')?`<li>* ${S[lang].note}</li>`:''):`<li>${S[lang].none}</li>`;
+  }else{
+    const n=mode==='week'?7:1, s0=mode==='week'?ws:cur; let h='';
+    for(let i=0; i<n; i++){
+      const dt=new Date(s0.getFullYear(),s0.getMonth(),s0.getDate()+i), k=holiday(dt), l=eventsOn(dt);
+      h+=`<div class="ag-day"><button type="button" class="ag-h" data-day="${ymd(dt)}">${t.full[dt.getDay()]}, ${t.m[dt.getMonth()]} ${dt.getDate()}</button>${k?`<div class="ag-hol">${hname(k)}</div>`:''}${l.map(e=>evBtn(e)).join('')||(n===1?`<p>${w.noev}</p>`:'')}</div>`;
+    }
+    $('#agenda').innerHTML=h;
+  }
+  $('#calInfo').textContent=dateText(cur);
+  $('#todayBtn').textContent=L[lang];
+  /* upcoming events */
+  const nk=ymd(now)+' '+pad(now.getHours())+':'+pad(now.getMinutes());
+  const up=evs.filter(e=>e.time?e.date+' '+e.time>=nk:e.date>=ymd(now)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))).slice(0,4);
+  $('#upc').innerHTML=up.length?up.map(e=>evBtn(e,true)).join(''):`<p>${w.noev}</p>`;
+  /* countdown to the next holiday (searches the next 400 days) */
+  nextTxt='';
+  for(let i=1; i<=400&&!nextTxt; i++){
+    const k=holiday(new Date(now.getFullYear(),now.getMonth(),now.getDate()+i));
+    if(k) nextTxt=`${S[lang].next}: ${hname(k)} (${lang==='am'?`በ${i} ቀን`:`in ${i} day${i>1?'s':''}`})`;
+  }
+  tick();
+}
+
+/* ----- Controls ----- */
+document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>{lang=b.dataset.l;$('#demo').lang=lang;applyLang();renderCal()});
+document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{mode=b.dataset.v;renderCal()});
+function step(d){ // previous / next month, week or day
+  const y=cur.getFullYear(), m=cur.getMonth(), n=cur.getDate();
+  cur = mode==='month' ? new Date(y,m+d,Math.min(n,new Date(y,m+d+1,0).getDate())) : new Date(y,m,n+(mode==='week'?7:1)*d);
+  renderCal();
+}
+$('#prev').onclick=()=>step(-1);
+$('#next').onclick=()=>step(1);
+$('#todayBtn').onclick=()=>{cur=new Date();renderCal()};
+$('#calGrid').onclick=e=>{const b=e.target.closest('.day'); if(!b)return; cur=new Date(cur.getFullYear(),cur.getMonth(),+b.dataset.d); renderCal()};
+$('#demo').addEventListener('click',e=>{
+  const ev=e.target.closest('.ag-ev'), h=e.target.closest('.ag-h');
+  if(ev) openForm(evs.find(x=>x.id===ev.dataset.id));
+  if(h){const [y,m,d]=h.dataset.day.split('-'); cur=new Date(+y,m-1,+d); mode='day'; renderCal()}
+});
+
+/* ----- Add / edit / delete events ----- */
+function openForm(e){
+  const f=$('#evForm'); f.hidden=false; f.dataset.id=e?e.id:'';
+  $('#evTitle').value=e?e.title:''; $('#evDate').value=e?e.date:ymd(cur); $('#evTime').value=e?e.time:'';
+  $('#evCat').value=e?e.cat:0; $('#evLoc').value=e?e.loc:''; $('#evDesc').value=e?e.desc:''; $('#evRem').checked=!!(e&&e.remind);
+  $('#evDel').hidden=!e; f.scrollIntoView({block:'nearest'}); $('#evTitle').focus();
+}
+$('#addBtn').onclick=()=>openForm(null);
+$('#evCancel').onclick=()=>{$('#evForm').hidden=true};
+$('#evDel').onclick=()=>{evs=evs.filter(x=>x.id!==$('#evForm').dataset.id); save(); $('#evForm').hidden=true; renderCal()};
+$('#evForm').onsubmit=e=>{
+  e.preventDefault();
+  const o={id:e.target.dataset.id||String(Date.now()),title:$('#evTitle').value.trim(),date:$('#evDate').value,time:$('#evTime').value,cat:+$('#evCat').value,loc:$('#evLoc').value.trim(),desc:$('#evDesc').value.trim(),remind:$('#evRem').checked};
+  evs=evs.filter(x=>x.id!==o.id).concat(o); save();
+  if(o.remind&&'Notification' in window&&Notification.permission==='default') Notification.requestPermission();
+  const [y,m,d]=o.date.split('-'); cur=new Date(+y,m-1,+d);
+  e.target.hidden=true; renderCal();
+};
+
+/* ----- Export / import (JSON file) ----- */
+$('#expBtn').onclick=()=>{
+  const json=JSON.stringify(evs,null,1);
+  try{ // try a file download...
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+    a.download='calendar-events.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  }catch(_){}
+  $('#expTxt').value=json; $('#expBox').hidden=false; // ...and always show the data so it can be copied
+};
+$('#expCopy').onclick=async()=>{
+  try{ await navigator.clipboard.writeText($('#expTxt').value) }
+  catch(_){ $('#expTxt').select(); try{document.execCommand('copy')}catch(e){} }
+  toast(W[lang].copied);
+};
+function importData(text){
+  try{
+    const a=JSON.parse(text); if(!Array.isArray(a)) throw 0;
+    a.forEach(x=>{ if(x&&x.title&&x.date&&!evs.some(y=>y.id===String(x.id))) evs.push({id:String(x.id||Date.now()+Math.random()),title:String(x.title),date:String(x.date),time:String(x.time||''),cat:(+x.cat>=0&&+x.cat<4)?+x.cat:0,loc:String(x.loc||''),desc:String(x.desc||''),remind:!!x.remind}) });
+    save(); renderCal(); toast(W[lang].done);
+  }catch(_){ toast(W[lang].bad) }
+}
+/* Import: pick a .json file, or paste the exported text into the box and tap "Import pasted data" */
+$('#impBtn').onclick=()=>{ $('#expTxt').value=''; $('#expBox').hidden=false; $('#impFile').click() };
+$('#impFile').onchange=async e=>{ if(e.target.files[0]) importData(await e.target.files[0].text()); e.target.value='' };
+$('#expLoad').onclick=()=>importData($('#expTxt').value);
+
+/* ----- Reminders: toast (and a system notification if allowed) at the event time ----- */
+const fired=new Set();
+function checkRem(){
+  const n=new Date(), k=ymd(n)+' '+pad(n.getHours())+':'+pad(n.getMinutes());
+  evs.forEach(e=>{
+    if(e.remind&&e.time&&e.date+' '+e.time===k&&!fired.has(e.id+k)){
+      fired.add(e.id+k);
+      const msg=`${W[lang].reminder}: ${e.title} (${e.time})`; toast(msg);
+      try{ if('Notification' in window&&Notification.permission==='granted') new Notification(msg) }catch(_){}
+    }
+  });
+}
+applyLang();
+renderCal();
+setInterval(tick,1000);
+setInterval(checkRem,15000);
+
+
+</script>
+</body>
+</html>
